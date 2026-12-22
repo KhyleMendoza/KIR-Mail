@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http: https:; font-src 'self' data:; frame-src 'self'; form-action 'none'; base-uri 'none'"
+    />
+    <title>KIR Mail</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main id="signin" hidden>
+      <form id="signinForm" class="signin" autocomplete="off">
+        <div class="hello" data-pet="mail"></div>
+        <h1>KIR Mail</h1>
+        <p class="muted">Sign in with your office email.</p>
+        <label>Your name<input name="name" placeholder="Shown to people you write to" /></label>
+        <label>Email address<input name="email" type="email" required placeholder="you@example.com" /></label>
+        <label>Password<input name="pass" type="password" required /></label>
+        <label class="check" id="rememberRow"
+          ><input type="checkbox" name="remember" checked /> Keep me signed in on this PC</label
+        >
+        <details>
+          <summary>Server settings</summary>
+          <div class="grid">
+            <label>Receiving (IMAP)<input name="imapHost" required /></label
+            ><label>Port<input name="imapPort" type="number" min="1" max="65535" required /></label>
+            <label
+              >Security<select name="imapTls">
+                <option value="none">None</option>
+                <option value="starttls">STARTTLS</option>
+                <option value="ssl">SSL/TLS</option>
+              </select></label
+            >
+            <label>Sending (SMTP)<input name="smtpHost" required /></label
+            ><label>Port<input name="smtpPort" type="number" min="1" max="65535" required /></label>
+            <label
+              >Security<select name="smtpTls">
+                <option value="none">None</option>
+                <option value="starttls">STARTTLS</option>
+                <option value="ssl">SSL/TLS</option>
+              </select></label
+            >
+          </div>
+          <label>Username, if different from your email<input name="user" /></label>
+        </details>
+        <p id="signinError" class="error" role="alert" hidden></p>
+        <button class="primary" id="signinButton">Sign in</button>
+      </form>
+    </main>
+
+    <main id="waiting" hidden>
+      <div class="empty">
+        <div data-pet="puzzled"></div>
+        <b>The mail server can’t be reached yet</b><span id="waitingWhy"></span
+        ><span>KIR Mail keeps trying and opens your mail as soon as it can.</span
+        ><button class="primary" id="tryNow">Try now</button
+        ><button class="textbtn" id="waitingSignIn">Change sign-in or server settings</button>
+      </div>
+    </main>
+
+    <div id="app" hidden>
+      <header class="top">
+        <div class="brand"><span data-pet="tile"></span>KIR Mail</div>
+        <label class="search"
+          ><span data-icon="search"></span
+          ><input
+            id="search"
+            type="search"
+            placeholder="Search this folder"
+            aria-label="Search this folder" /><kbd>/</kbd
+          ><button
+            type="button"
+            class="icon"
+            id="openAdv"
+            title="More search options"
+            data-icon="tune"
+          ></button
+        ></label>
+        <div class="topright">
+          <span id="offline" class="offline" hidden>Reconnecting…</span>
+          <button class="textbtn quietnote" id="quietNote" hidden></button>
+          <button class="icon" id="openBell" title="Notifications" data-icon="bell"></button>
+          <button class="icon" id="openContacts" title="Contacts" data-icon="people"></button>
+          <button class="icon" id="refresh" title="Check for new mail" data-icon="refresh"></button>
+          <button class="icon" id="openSettings" title="Settings" data-icon="settings"></button>
+        </div>
+      </header>
+      <div class="advpanel" id="advPanel" hidden>
+        <form id="advForm">
+          <label>From<input name="from" /></label><label>To<input name="to" /></label
+          ><label class="wide">Subject<input name="subject" /></label>
+          <label>From date<input name="since" type="date" /></label
+          ><label>To date<input name="before" type="date" /></label>
+          <label class="check wide"><input type="checkbox" name="files" /> Has files attached</label
+          ><label class="check wide"><input type="checkbox" name="everywhere" /> Search all folders</label>
+          <div class="actions wide">
+            <button type="button" id="advClear">Clear</button><span class="grow"></span
+            ><button class="primary">Search</button>
+          </div>
+        </form>
+      </div>
+      <nav class="side" aria-label="Folders">
+        <button class="primary compose" id="composeButton"><span data-icon="pen"></span>New message</button>
+        <div id="folders"></div>
+      </nav>
+      <section class="listpane" aria-label="Messages">
+        <div class="listhead">
+          <div class="listtitle">
+            <h2 id="folderTitle"></h2>
+            <span id="folderCount" class="muted"></span><span class="grow"></span
+            ><button class="textbtn" id="scope" hidden></button
+            ><button id="emptyFolder" class="textbtn" hidden></button
+            ><select id="sort" aria-label="Sort by">
+              <option value="newest">Newest</option>
+              <option value="oldest">Oldest</option>
+              <option value="sender">Sender</option>
+              <option value="subject">Subject</option>
+              <option value="size">Largest</option>
+            </select>
+          </div>
+          <div class="filters" role="group" aria-label="Filter">
+            <button data-filter="" class="on">All</button><button data-filter="unread">Unread</button
+            ><button data-filter="starred">Starred</button
+            ><button data-filter="files" title="With files attached">Files</button
+            ><button
+              id="markAll"
+              class="textbtn"
+              title="Mark everything in this folder as read (Shift+U)"
+              hidden
+            >
+              Mark all read
+            </button>
+          </div>
+          <div class="bulk" id="bulk" hidden></div>
+        </div>
+        <div
+          id="list"
+          class="list"
+          role="listbox"
+          aria-label="Message list"
+          aria-multiselectable="true"
+          tabindex="0"
+        ></div>
+      </section>
+      <div class="split" id="split" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
+      <section class="reader" id="reader" aria-label="Message"></section>
+    </div>
+
+    <div id="composers"></div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="menu" class="menu" role="menu" hidden></div>
+
+    <dialog id="settingsDialog">
+      <form method="dialog" id="settingsForm">
+        <h2>Settings</h2>
+        <p class="muted" id="accountLine"></p>
+        <label>Your name<input name="name" /></label>
+        <label
+          >Signature<textarea
+            name="signature"
+            rows="4"
+            placeholder="Added to the end of new messages"
+          ></textarea>
+        </label>
+        <div class="grid two">
+          <label
+            >Appearance<select name="theme">
+              <option value="system">Match Windows</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select></label
+          >
+          <label
+            >Reading pane<select name="pane">
+              <option value="right">On the right</option>
+              <option value="bottom">At the bottom</option>
+            </select></label
+          >
+          <label
+            >List spacing<select name="density">
+              <option value="comfortable">Comfortable</option>
+              <option value="compact">Compact</option>
+            </select></label
+          >
+          <label
+            >Time to undo a send<select name="undoSeconds">
+              <option value="0">Off</option>
+              <option value="5">5 seconds</option>
+              <option value="10">10 seconds</option>
+              <option value="20">20 seconds</option>
+            </select></label
+          >
+        </div>
+        <label class="check"
+          ><input type="checkbox" name="darkMail" /> Show messages in dark colours too, when the app is
+          dark</label
+        >
+        <label class="check"
+          ><input type="checkbox" name="showThunderbird" /> Include mail Thunderbird saved on this PC</label
+        >
+        <label class="check"
+          ><input type="checkbox" name="closeToTray" /> Keep running near the clock when I close the
+          window</label
+        >
+        <label class="check" id="startRow"
+          ><input type="checkbox" name="startWithWindows" /> Start with Windows</label
+        >
+        <fieldset id="notifySet">
+          <legend>Notifications</legend>
+          <label class="check"><input type="checkbox" name="notify" /> Notify me about new mail</label>
+          <label class="check sub"
+            ><input type="checkbox" name="notifyDetails" /> Show who it is from and the subject</label
+          >
+          <label class="check sub"><input type="checkbox" name="notifySound" /> Play a sound</label>
+          <label class="check sub"
+            ><input type="checkbox" name="ownPopup" /> Show it even when Windows is on Do not disturb</label
+          >
+          <label class="check sub"><input type="checkbox" name="quietHours" /> Quiet hours every day</label>
+          <div class="quiet sub">
+            <label>From<input type="time" name="quietFrom" required /></label
+            ><label>To<input type="time" name="quietTo" required /></label
+            ><label class="check"><input type="checkbox" name="quietWeekends" /> And all weekend</label>
+          </div>
+          <div class="sub">
+            <button type="button" id="testNotify">Send a test notification</button>
+            <p class="muted" id="testNote" hidden>
+              Nothing appeared? Windows may be hiding it. Click the clock, then turn off Do not disturb.
+            </p>
+          </div>
+        </fieldset>
+        <div class="actions">
+          <button type="button" id="openRulesButton">Rules…</button
+          ><button type="button" id="openKeys">Keyboard shortcuts</button>
+        </div>
+        <div class="actions">
+          <button type="button" class="danger" id="signOut">Sign out</button><span class="grow"></span
+          ><button value="cancel" formnovalidate>Cancel</button
+          ><button value="save" class="primary">Save</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="promptDialog">
+      <form method="dialog">
+        <h2 id="promptTitle"></h2>
+        <label><span id="promptLabel"></span><input id="promptInput" /></label>
+        <div class="actions">
+          <span class="grow"></span><button value="cancel" formnovalidate>Cancel</button
+          ><button value="ok" class="primary" id="promptOk"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="contactsDialog" class="widedialog">
+      <div class="dhead">
+        <h2>Contacts</h2>
+        <button class="icon" data-close title="Close" data-icon="close"></button>
+      </div>
+      <div class="dtools">
+        <input
+          id="contactSearch"
+          type="search"
+          placeholder="Search contacts"
+          aria-label="Search contacts"
+        /><button id="contactImport">Import CSV</button><button id="contactExport">Export CSV</button
+        ><input type="file" id="contactFile" accept=".csv,text/csv" hidden />
+      </div>
+      <div class="dtools picked" id="contactPicked" hidden>
+        <b id="contactCount" class="grow"></b><button id="contactGroup">Save as group</button
+        ><button class="primary" id="contactWrite">Write to them</button>
+      </div>
+      <div id="contactList" class="dlist"></div>
+      <form id="contactForm" class="dtools">
+        <input name="name" placeholder="Name" aria-label="Name" /><input
+          name="address"
+          placeholder="Email address"
+          aria-label="Email address"
+          required
+        /><button type="button" id="contactNew" hidden>Cancel</button
+        ><button class="primary" id="contactSave">Add contact</button>
+      </form>
+    </dialog>
+    <dialog id="rulesDialog" class="widedialog">
+      <div class="dhead">
+        <h2>Rules</h2>
+        <button class="icon" data-close title="Close" data-icon="close"></button>
+      </div>
+      <div id="ruleList" class="dlist"></div>
+      <form id="ruleForm" class="ruleform">
+        <span>If</span
+        ><select name="field" aria-label="Look in">
+          <option value="from">the sender</option>
+          <option value="to">the recipients</option>
+          <option value="subject">the subject</option>
+          <option value="any">any of these</option></select
+        ><span>contains</span><input name="text" required aria-label="Text to find" /><select
+          name="action"
+          aria-label="Action"
+        >
+          <option value="move">move to</option>
+          <option value="star">add a star</option>
+          <option value="read">mark as read</option>
+          <option value="archive">archive</option>
+          <option value="junk">move to Junk</option>
+          <option value="trash">move to Trash</option></select
+        ><select name="target" aria-label="Folder"></select
+        ><button class="primary">Add rule</button>
+      </form>
+      <div class="actions"><button id="runRules">Run on the Inbox now</button></div>
+    </dialog>
+    <dialog id="keysDialog">
+      <div class="dhead">
+        <h2>Keyboard shortcuts</h2>
+        <button class="icon" data-close title="Close" data-icon="close"></button>
+      </div>
+      <dl id="keysList"></dl>
+    </dialog>
+    <dialog id="sourceDialog" class="widedialog">
+      <div class="dhead">
+        <h2>Message source</h2>
+        <button class="icon" data-close title="Close" data-icon="close"></button>
+      </div>
+      <pre id="sourceText"></pre>
+    </dialog>
+
+    <script src="../../node_modules/dompurify/dist/purify.min.js"></script>
+    <script src="icons.js"></script>
+    <script src="pet.js"></script>
+    <script src="compose.js"></script>
+    <script src="app.js"></script>
+    <script src="extras.js"></script>
+  </body>
+</html>
