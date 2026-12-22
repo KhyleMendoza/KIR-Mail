@@ -1,0 +1,12 @@
+{
+  "imap": {
+    "host": "mail.example.com",
+    "port": 143,
+    "tls": "none"
+  },
+  "smtp": {
+    "host": "mail.example.com",
+    "port": 25,
+    "tls": "none"
+  }
+}

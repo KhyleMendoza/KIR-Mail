@@ -1,0 +1,61 @@
+{
+  "name": "kir-mail",
+  "productName": "KIR Mail",
+  "version": "1.6.0",
+  "description": "Desktop mail client for the LK Phils mail server",
+  "main": "src/main/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "test:ui": "node test/ui.js",
+    "format": "prettier --write src test scripts",
+    "icon": "electron scripts/icon.js",
+    "dist": "electron-builder --win nsis"
+  },
+  "dependencies": {
+    "dompurify": "^3.5.2",
+    "imapflow": "^2.15.1",
+    "mailparser": "^3.15.7",
+    "nodemailer": "^10.6.10"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "hoodiecrow-imap": "^3.3.1",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "smtp-server": "^3.23.0"
+  },
+  "author": "L&K Phils",
+  "build": {
+    "appId": "com.lkphils.kirmail",
+    "productName": "KIR Mail",
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "build/icon.ico",
+      "package.json",
+      "server.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      }
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "artifactName": "KIR-Mail-Setup-${version}.${ext}"
+    }
+  }
+}
